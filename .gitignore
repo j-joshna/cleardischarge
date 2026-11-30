@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+# Never commit real clinical data
+data/mimic/
+*.csv.gz
+discharge.csv

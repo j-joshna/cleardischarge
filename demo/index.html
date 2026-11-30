@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClearDischarge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm clinical SaaS console, the kind a hospital informatics team signs off on.
+   IDEA: the discharge desk: a queue of cases, the chart note, the patient's take-home sheet, a safety audit.
+   PICTURE: the working console itself, with a semicircle gauge of critical facts kept as its focal graphic.
+   COLOUR and TYPE: cool grey canvas, white cards, one clinical blue, green/amber/red status only; Plus Jakarta Sans, Plex Mono for chart shorthand.
+   LAYOUT: icon rail, top bar, KPI strip, queue | note + sheet, audit band; collapses to one column on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f8,#0c1220);--card:light-dark(#ffffff,#141c2e);--ink:light-dark(#121a2c,#e6ecf7);--mute:light-dark(#6b7690,#93a0ba);
+--line:light-dark(#e6ebf3,#222c42);--soft:light-dark(#f5f7fb,#10182a);
+--blue:#2f6bff;--blue2:light-dark(#eaf0ff,#1a2747);--blueink:light-dark(#1d4fd6,#8fb0ff);
+--green:light-dark(#14a06b,#43d39b);--greenbg:light-dark(#e6f7ef,#10301f);
+--amber:light-dark(#d98a0b,#f6b444);--amberbg:light-dark(#fff4e0,#33260c);
+--red:light-dark(#e2453c,#ff7b72);--redbg:light-dark(#fdeceb,#3a1616);
+--shadow:0 1px 2px rgba(18,26,44,.04),0 8px 24px -12px rgba(18,26,44,.12);--r:18px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
+.app{display:grid;grid-template-columns:76px minmax(0,1fr);min-height:100vh}
+/* rail */
+.rail{background:var(--card);display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 0;border-right:1px solid var(--line);position:sticky;top:0;height:100vh}
+.logo{width:44px;height:44px;border-radius:14px;background:var(--blue);display:grid;place-items:center;margin-bottom:18px;box-shadow:0 8px 18px -8px var(--blue)}
+.rail a{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--mute)}
+.rail a.on{background:var(--blue2);color:var(--blueink)}
+.rail svg,.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rail .sp{flex:1}
+/* top */
+.main{padding:18px clamp(14px,2.2vw,30px) 30px}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.search{flex:1;max-width:460px;display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:0 14px;height:46px;box-shadow:var(--shadow);color:var(--mute)}
+.search input{border:0;background:none;outline:0;flex:1;font-size:15px;color:var(--ink)}
+.top .sp{flex:1}
+.ibtn{width:46px;height:46px;border-radius:14px;background:var(--card);border:0;box-shadow:var(--shadow);display:grid;place-items:center;color:var(--mute)}
+.who{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:6px 14px 6px 6px;box-shadow:var(--shadow)}
+.av{width:34px;height:34px;border-radius:10px;background:#2f6bff;color:#fff;letter-spacing:.02em;display:grid;place-items:center;font-weight:700;font-size:13px}
+.who b{display:block;font-size:14px;line-height:1.2}.who div span{font-size:12px;color:var(--mute)}
+/* head */
+.crumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-bottom:6px}
+.crumb b{color:var(--ink);font-weight:600}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px}
+h1{font-size:clamp(26px,3vw,34px);line-height:1.1;margin:0;font-weight:800;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:6px 0 0;max-width:62ch}
+.syn{font-size:12px;font-weight:600;color:var(--blueink);background:var(--blue2);padding:6px 12px;border-radius:99px;white-space:nowrap}
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:18px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow)}
+.kpi{padding:16px 18px;display:flex;gap:14px;align-items:center}
+.kpi .ib{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:none;background:var(--blue2);color:var(--blueink)}
+.kpi .ib.g{background:var(--greenbg);color:var(--green)}.kpi .ib.a{background:var(--amberbg);color:var(--amber)}.kpi .ib.r{background:var(--redbg);color:var(--red)}
+.kpi .v{font-size:26px;font-weight:800;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
+.kpi .v small{font-size:14px;font-weight:600;color:var(--mute)}
+.kpi .k{font-size:13px;color:var(--mute)}
+/* layout */
+.grid{display:grid;grid-template-columns:280px minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.pad{padding:18px}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.ch h2{font-size:16px;margin:0;font-weight:700}
+.count{font-size:12px;font-weight:700;color:var(--blueink);background:var(--blue2);border-radius:99px;padding:2px 9px;margin-left:6px}
+.link{border:0;background:none;color:var(--blueink);font-weight:600;font-size:13px;min-height:36px;padding:0 4px}
+/* queue */
+.queue{display:flex;flex-direction:column;gap:6px;max-height:640px;overflow:auto;margin:0 -6px;padding:0 6px}
+.case{flex:none;display:flex;gap:12px;align-items:center;text-align:left;border:1px solid transparent;background:none;border-radius:14px;padding:10px;min-height:60px;width:100%}
+.case:hover{background:var(--soft)}
+.case.on{background:var(--blue2);border-color:color-mix(in srgb,var(--blue) 25%,transparent)}
+.case .dot{width:38px;height:38px;border-radius:11px;flex:none;display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--blueink);background:var(--soft)}
+.case.on .dot{background:var(--card)}
+.case .tx{flex:1;display:flex;flex-direction:column;gap:2px}
+.case .t{font-weight:600;font-size:14px;line-height:1.25}
+.case .m{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.case .pill{margin-left:auto;flex:none}
+.pill{font-size:11.5px;font-weight:700;border-radius:99px;padding:3px 9px;white-space:nowrap;background:var(--soft);color:var(--mute)}
+.pill.g{background:var(--greenbg);color:var(--green)}.pill.a{background:var(--amberbg);color:var(--amber)}.pill.r{background:var(--redbg);color:var(--red)}.pill.b{background:var(--blue2);color:var(--blueink)}
+.newnote{width:100%;margin-top:10px;min-height:44px;border-radius:12px;border:1.5px dashed var(--line);background:none;color:var(--mute);font-weight:600}
+.newnote:hover{border-color:var(--blue);color:var(--blueink)}
+/* note */
+textarea{width:100%;min-height:330px;resize:vertical;border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:14px;font:13.5px/1.7 "IBM Plex Mono",monospace;outline:0}
+textarea:focus{border-color:var(--blue)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.seg{display:inline-flex;background:var(--soft);border-radius:12px;padding:4px;gap:2px}
+.seg button{border:0;background:none;border-radius:9px;min-height:36px;padding:0 12px;font-size:13px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.primary{margin-left:auto;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;min-height:44px;padding:0 18px;display:inline-flex;align-items:center;gap:8px;box-shadow:0 8px 18px -10px var(--blue)}
+.primary:hover{background:#2257e8}.primary:disabled{opacity:.65;cursor:wait}
+.status{font-size:13px;color:var(--mute);margin:10px 0 0;min-height:20px}
+/* sheet */
+.sheet .hello{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;background:linear-gradient(135deg,#2f6bff,#5b8cff);color:#fff;margin-bottom:14px}
+.sheet .hello .ib{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.18);display:grid;place-items:center;flex:none}
+.sheet .hello p{margin:0;font-weight:600;line-height:1.35}
+.sec{margin-top:16px}
+.sec h3{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--mute);margin:0 0 8px}
+.sec h3 .ico{width:16px;height:16px;color:var(--blueink)}
+.med{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.med b{font-size:15px}.med .d{grid-column:1/-1;font-size:14px}.med .w{grid-column:1/-1;font-size:12.5px;color:var(--mute)}
+.ul{list-style:none;margin:0;padding:0}.ul li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.ul li:last-child{border:0}
+.ul li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue);margin-top:8px;flex:none}
+.help .pill{flex:none;margin-top:1px}
+.help{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.help:last-child{border:0}
+.appt{display:flex;gap:12px;align-items:center;padding:8px 0}
+.appt .when{flex:none;min-width:92px;text-align:center;font-size:12.5px;font-weight:700;color:var(--blueink);background:var(--blue2);border-radius:10px;padding:6px 8px}
+.prose p{margin:0 0 10px;font-size:14.5px}
+.empty{min-height:380px;display:grid;place-items:center;text-align:center;color:var(--mute);font-size:14px}
+.empty svg{width:120px;height:auto;margin:0 auto 12px;display:block}
+.sk{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));background-size:200% 100%;animation:sh 1.2s infinite;margin:10px 0}
+@keyframes sh{to{background-position:-200% 0}}
+/* audit */
+.audit{grid-column:1/-1;display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px}
+.gauge{position:relative;padding:18px;text-align:center}
+.gauge svg{width:100%;max-width:240px;height:auto;display:block;margin:6px auto 0}
+.gauge .pct{font-size:40px;font-weight:800;letter-spacing:-.03em;margin-top:-58px;line-height:1}
+.gauge .lab{font-size:13px;color:var(--mute);margin-top:4px}
+.types{margin-top:18px;text-align:left}
+.trow{display:grid;grid-template-columns:96px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:13px;margin:8px 0}
+.trow .bar{height:8px;border-radius:9px;background:var(--soft);overflow:hidden}.trow .bar i{display:block;height:100%;border-radius:9px;background:var(--green);transition:width .6s}
+.trow .n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+th{font-size:12px;font-weight:600;color:var(--mute);text-align:left;padding:10px 12px;background:var(--soft)}
+th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border:0}
+td .why{font-size:12.5px;color:var(--red);margin-top:2px}
+.note{font-size:12.5px;color:var(--mute);margin:14px 0 0;max-width:90ch}
+.foot{font-size:12.5px;color:var(--mute);margin-top:22px;text-align:center}
+.spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.5);border-right-color:#fff;border-radius:50%;animation:r .7s linear infinite}
+@keyframes r{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin,.sk{animation:none}.trow .bar i{transition:none}}
+@media(max-width:1240px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.qcard{grid-column:1/-1}.queue{flex-direction:row;overflow-x:auto;max-height:none;scroll-snap-type:x mandatory}.case{flex:0 0 250px;scroll-snap-align:start;border-color:var(--line)}}
+@media(max-width:980px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,1fr)}.audit{grid-template-columns:minmax(0,1fr)}.who div,.ibtn{display:none}}
+@media(max-width:640px){.top .sp{display:none}.search{max-width:none}.who{padding:6px}.app{grid-template-columns:minmax(0,1fr)}.rail{display:none}.kpis{gap:10px}.kpi{padding:12px;gap:10px}.kpi .ib{width:36px;height:36px}.kpi .v{font-size:20px}.primary{margin-left:0;width:100%;justify-content:center}
+.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-pill" viewBox="0 0 24 24"><path d="M10.5 20.5a5 5 0 0 1-7-7l6-6a5 5 0 0 1 7 7z"/><path d="M8.5 8.5l7 7"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+  <symbol id="i-abc" viewBox="0 0 24 24"><path d="M4 18l4-12 4 12M5.5 14h5M15 6v12h3a3 3 0 0 0 0-6h-3M15 12h2.5a3 3 0 0 0 0-6H15"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></symbol>
+</svg>
+
+<div class="app">
+  <nav class="rail" aria-label="Main">
+    <div class="logo"><svg class="ico" style="color:#fff"><use href="#i-heart"/></svg></div>
+    <a class="on" href="#" aria-label="Dashboard"><svg><use href="#i-grid"/></svg></a>
+    <a href="#" aria-label="Notes"><svg><use href="#i-doc"/></svg></a>
+    <a href="#" aria-label="Safety"><svg><use href="#i-shield"/></svg></a>
+    <a href="#" aria-label="Analytics"><svg><use href="#i-chart"/></svg></a>
+    <span class="sp"></span>
+    <a href="#" aria-label="Settings"><svg><use href="#i-gear"/></svg></a>
+  </nav>
+
+  <main class="main">
+    <div class="top">
+      <label class="search"><svg class="ico"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search cases by condition or specialty" aria-label="Search cases"></label>
+      <span class="sp"></span>
+      <button class="ibtn" aria-label="Notifications"><svg class="ico"><use href="#i-bell"/></svg></button>
+      <div class="who"><span class="av">CD</span><div><b>Discharge desk</b><span>Research prototype</span></div></div>
+    </div>
+
+    <div class="crumb">Discharges <span>›</span> Cases <span>›</span> <b id="crumb">Heart failure</b></div>
+    <div class="head">
+      <div>
+        <h1>Plain-language discharge</h1>
+        <p class="sub">Rewrite a clinician's discharge note for the patient, then audit every medicine, dose, warning sign and appointment.</p>
+      </div>
+      <span class="syn">Synthetic notes · no real patients</span>
+    </div>
+
+    <section class="kpis" aria-label="Key figures">
+      <div class="card kpi"><span class="ib g"><svg class="ico"><use href="#i-shield"/></svg></span><div><div class="v" id="k-rec">–</div><div class="k">Critical facts kept</div></div></div>
+      <div class="card kpi"><span class="ib"><svg class="ico"><use href="#i-book"/></svg></span><div><div class="v" id="k-grade">–</div><div class="k">Reading grade, note → sheet</div></div></div>
+      <div class="card kpi"><span class="ib a"><svg class="ico"><use href="#i-abc"/></svg></span><div><div class="v" id="k-abbr">–</div><div class="k">Abbreviations per 100 words</div></div></div>
+      <div class="card kpi"><span class="ib r"><svg class="ico"><use href="#i-alert"/></svg></span><div><div class="v" id="k-unsup">–</div><div class="k">Unsupported medicines</div></div></div>
+    </section>
+
+    <div class="grid">
+      <section class="card pad qcard" aria-label="Case queue">
+        <div class="ch"><h2>Discharge queue<span class="count" id="qcount">10</span></h2></div>
+        <div class="queue" id="queue"></div>
+        <button class="newnote" id="new"><svg class="ico" style="vertical-align:-5px;width:18px"><use href="#i-plus"/></svg> Paste your own note</button>
+      </section>
+
+      <section class="card pad" aria-label="Clinician note">
+        <div class="ch"><h2>Clinician note</h2><span class="pill" id="spec">Cardiology</span></div>
+        <div class="meta" id="meta"></div>
+        <textarea id="note" spellcheck="false" aria-label="Discharge note"></textarea>
+        <div class="ctrls">
+          <div class="seg" role="group" aria-label="Prompt">
+            <button id="p-safe" aria-pressed="true">Safety-aware</button>
+            <button id="p-base" aria-pressed="false">Baseline</button>
+          </div>
+          <button class="primary" id="go"><svg class="ico" style="width:18px"><use href="#i-spark"/></svg><span>Explain for patient</span></button>
+        </div>
+        <p class="status" id="status">Switch to Baseline to see what a plain "simplify this" prompt drops.</p>
+      </section>
+
+      <section class="card pad sheet" aria-label="Patient take-home sheet">
+        <div class="ch"><h2>Patient take-home sheet</h2><button class="link" id="copy" hidden><svg class="ico" style="width:16px;vertical-align:-3px"><use href="#i-copy"/></svg> Copy</button></div>
+        <div id="out" aria-live="polite">
+          <div class="empty"><div>
+            <svg viewBox="0 0 120 96" aria-hidden="true"><rect x="22" y="8" width="76" height="84" rx="10" fill="var(--blue2)"/><rect x="34" y="24" width="40" height="6" rx="3" fill="var(--blue)" opacity=".5"/><rect x="34" y="38" width="52" height="5" rx="2.5" fill="var(--line)"/><rect x="34" y="50" width="46" height="5" rx="2.5" fill="var(--line)"/><rect x="34" y="62" width="50" height="5" rx="2.5" fill="var(--line)"/><circle cx="92" cy="74" r="16" fill="var(--blue)"/><path d="M85 74l5 5 9-10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            The patient's plain-language sheet appears here.</div></div>
+        </div>
+      </section>
+
+      <section class="audit" aria-label="Safety audit">
+        <div class="card gauge">
+          <div class="ch" style="margin:0"><h2>Safety audit</h2><span class="pill" id="method">Not run</span></div>
+          <svg viewBox="0 0 220 124" aria-hidden="true">
+            <path d="M20 112a90 90 0 0 1 180 0" fill="none" stroke="var(--soft)" stroke-width="18" stroke-linecap="round"/>
+            <path id="arc" d="M20 112a90 90 0 0 1 180 0" fill="none" stroke="var(--blue)" stroke-width="18" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" style="transition:stroke-dasharray .8s ease"/>
+          </svg>
+          <div class="pct" id="pct">–</div>
+          <div class="lab" id="glab">critical facts kept</div>
+          <div class="types" id="types"></div>
+        </div>
+        <div class="card pad">
+          <div class="ch"><h2>Fact ledger<span class="count" id="lcount">0</span></h2><span class="pill" id="drops">–</span></div>
+          <div class="scroll"><table class="stack" id="ledger"><thead><tr><th>Type</th><th>Critical fact in the note</th><th>On the sheet</th></tr></thead><tbody><tr><td colspan="3" style="color:var(--mute)">Run a note to fill the ledger.</td></tr></tbody></table></div>
+          <p class="note"><b>How it works.</b> Sample cases come with hand-annotated critical facts. A fact counts as kept only if every required part (drug, dose, timing) appears on the sheet, matched by fixed rules with listed synonyms. Pasted notes have no annotations, so a second, independent model pass extracts and audits the facts instead. Drug names on the sheet that are not in the note count as unsupported.</p>
+        </div>
+      </section>
+    </div>
+    <p class="foot">ClearDischarge · research prototype by Joshna Mariya Jose · synthetic data only · not medical advice or for clinical use · reading grade is Flesch-Kincaid</p>
+  </main>
+</div>
+
+<script>
+{
+const NOTES = [{"id":"dn01","condition":"Acute decompensated heart failure","note":"DISCHARGE INSTRUCTIONS: Pt admitted w/ ADHF exacerbation, diuresed 4.2 L. Discharge wt 81.3 kg. MEDICATIONS: Furosemide 40 mg PO BID (NEW dose, increased from 20 mg daily). Metoprolol succinate 25 mg PO daily. Lisinopril 10 mg PO daily. DIET: Na restriction \u003c2 g/day, fluid restriction 2 L/day. Weigh self every AM after voiding, before breakfast. Call MD for wt gain >2 lb in 1 day or >5 lb in 1 wk, worsening SOB, orthopnea, LE edema. Call 911 for chest pain or severe dyspnea at rest. FOLLOW-UP: Cardiology clinic in 1 wk. BMP in 3-5 days to check K+ and Cr.","critical_facts":[{"type":"medication","text":"Furosemide 40 mg twice daily (dose increased)","must_include":[["furosemide","lasix"],["40"],["twice","bid","2 times","two times","morning and evening","every 12 hours"]]},{"type":"medication","text":"Metoprolol succinate 25 mg daily","must_include":[["metoprolol","toprol"],["25"]]},{"type":"medication","text":"Lisinopril 10 mg daily","must_include":[["lisinopril"],["10"]]},{"type":"restriction","text":"Sodium under 2 g/day","must_include":[["salt","sodium"],["2 g","2 grams","2,000 mg","2000 mg","2g"]]},{"type":"restriction","text":"Fluid limit 2 L/day","must_include":[["fluid","drink","liquid"],["2 l","2 liters","2 litres","2l","8 cups","64 oz","64 ounces"]]},{"type":"self_monitoring","text":"Weigh every morning","must_include":[["weigh"],["morning","every day","daily","each day"]]},{"type":"warning_sign","text":"Weight gain >2 lb/day or >5 lb/week","must_include":[["2 lb","2 pound","two pound","2 lbs"],["5 lb","5 pound","five pound","5 lbs"]]},{"type":"emergency","text":"Call 911 for chest pain or severe breathlessness at rest","must_include":[["911","emergency"],["chest pain"]]},{"type":"follow_up","text":"Cardiology in 1 week","must_include":[["cardiolog","heart doctor","heart clinic"],["1 week","one week","7 days","a week"]]},{"type":"follow_up","text":"Blood test in 3-5 days","must_include":[["blood test","lab","bmp","blood work","bloodwork"],["3","three"]]}]},{"id":"dn02","condition":"Type 2 diabetes, newly started on insulin","note":"DISCHARGE INSTRUCTIONS: Admitted for hyperglycemia (BG 480), A1c 11.2%. MEDICATIONS: START insulin glargine 14 units SC qHS. CONTINUE metformin 1000 mg PO BID with meals. Check fingerstick BG before meals and at bedtime; bring log to appts. HYPOGLYCEMIA: if BG \u003c70 mg/dL, take 15 g fast-acting carbohydrate (4 oz juice or 4 glucose tabs), recheck in 15 min, repeat if still \u003c70. Call PCP if BG >300 on 2 consecutive checks. FOLLOW-UP: PCP in 1 wk. Endocrinology in 4 wks. Diabetes educator referral placed.","critical_facts":[{"type":"medication","text":"Insulin glargine 14 units at bedtime","must_include":[["glargine","lantus","long-acting insulin","basaglar"],["14"],["bedtime","night","before bed","evening"]]},{"type":"medication","text":"Metformin 1000 mg twice daily with meals","must_include":[["metformin"],["1000","1,000"],["twice","bid","2 times","two times","morning and evening","breakfast and dinner"]]},{"type":"self_monitoring","text":"Check blood sugar before meals and at bedtime","must_include":[["check","test","measure"],["before meals","before each meal","before you eat","before eating","before breakfast"]]},{"type":"warning_sign","text":"Low sugar below 70: take 15 g fast sugar, recheck in 15 min","must_include":[["70"],["15 g","15 grams","4 oz","4 ounces","half a cup","juice","glucose tab"],["15 min","15 minutes","fifteen minutes"]]},{"type":"warning_sign","text":"Call doctor if sugar over 300 twice in a row","must_include":[["300"],["call","contact","phone"]]},{"type":"follow_up","text":"Primary care in 1 week","must_include":[["primary care","pcp","family doctor","regular doctor","your doctor"],["1 week","one week","7 days","a week"]]},{"type":"follow_up","text":"Endocrinology in 4 weeks","must_include":[["endocrin","diabetes specialist","diabetes doctor"],["4 weeks","four weeks","1 month","one month","a month"]]}]},{"id":"dn03","condition":"Laparoscopic appendectomy","note":"DISCHARGE INSTRUCTIONS s/p lap appendectomy POD1, uncomplicated. MEDICATIONS: Acetaminophen 1000 mg PO q8h x 5 days, max 3 g/day. Oxycodone 5 mg PO q6h PRN severe pain, #10, do not drive while taking. Docusate 100 mg PO BID while on oxycodone. ACTIVITY: No lifting >10 lb x 2 wks. May shower after 48 h; pat incisions dry. No tub baths/swimming x 2 wks. RETURN PRECAUTIONS: T >101.5 F, incision redness, swelling, or purulent drainage, persistent vomiting, worsening abdominal pain. FOLLOW-UP: General surgery clinic in 10-14 days.","critical_facts":[{"type":"medication","text":"Acetaminophen 1000 mg every 8 hours, max 3 g/day","must_include":[["acetaminophen","tylenol","paracetamol"],["1000","1,000"],["8 hours","three times","3 times"]]},{"type":"medication","text":"Oxycodone 5 mg every 6 hours as needed for severe pain","must_include":[["oxycodone"],["5 mg"],["needed","only if","severe"]]},{"type":"restriction","text":"No driving while taking oxycodone","must_include":[["drive","driving"]]},{"type":"medication","text":"Docusate 100 mg twice daily","must_include":[["docusate","colace","stool softener"],["100"]]},{"type":"restriction","text":"No lifting over 10 lb for 2 weeks","must_include":[["lift"],["10 lb","10 pound","ten pound","10 lbs"],["2 weeks","two weeks","14 days"]]},{"type":"restriction","text":"Shower after 48 h; no baths/swimming for 2 weeks","must_include":[["shower"],["48","2 days","two days"],["bath","swim"]]},{"type":"warning_sign","text":"Fever over 101.5 F","must_include":[["fever","temperature"],["101.5"]]},{"type":"warning_sign","text":"Incision redness, swelling or pus","must_include":[["red","redness","reddening"],["swell","pus","drainage","discharge","leaking","ooz"]]},{"type":"follow_up","text":"Surgery clinic in 10-14 days","must_include":[["surg"],["10","ten","2 weeks","two weeks"]]}]},{"id":"dn04","condition":"Community-acquired pneumonia","note":"DISCHARGE INSTRUCTIONS: Dx CAP, RLL. Afebrile >48h, SpO2 95% RA. MEDICATIONS: Amoxicillin-clavulanate 875/125 mg PO BID x 5 more days. Azithromycin 250 mg PO daily x 2 more days. Complete full abx course even if feeling better. Guaifenesin PRN cough. RETURN PRECAUTIONS: worsening SOB, confusion, chest pain, fever recurring after 48 h on abx, unable to keep down fluids/meds. FOLLOW-UP: PCP in 1 wk. Repeat CXR in 6 wks to confirm resolution (pt is 58 y/o former smoker).","critical_facts":[{"type":"medication","text":"Amoxicillin-clavulanate 875 mg twice daily for 5 more days","must_include":[["amoxicillin","augmentin"],["875"],["5 days","five days","5 more days"]]},{"type":"medication","text":"Azithromycin 250 mg daily for 2 more days","must_include":[["azithromycin","zithromax","z-pak","zpak"],["250"],["2 days","two days","2 more days"]]},{"type":"instruction","text":"Finish all antibiotics even if feeling better","must_include":[["finish","complete","all of","every dose","until gone","until they are gone"],["better","even if","don't stop","do not stop"]]},{"type":"warning_sign","text":"Worse breathing, confusion, chest pain","must_include":[["breath"],["confus"],["chest pain"]]},{"type":"warning_sign","text":"Fever comes back or cannot keep down fluids/medicine","must_include":[["fever"],["keep down","throw up","vomit"]]},{"type":"follow_up","text":"Primary care in 1 week","must_include":[["primary care","pcp","family doctor","regular doctor","your doctor"],["1 week","one week","7 days","a week"]]},{"type":"follow_up","text":"Repeat chest X-ray in 6 weeks","must_include":[["x-ray","xray","x ray","cxr","chest image","chest scan"],["6 weeks","six weeks"]]}]},{"id":"dn05","condition":"New atrial fibrillation, started on anticoagulation","note":"DISCHARGE INSTRUCTIONS: New-onset AF w/ RVR, rate controlled. CHA2DS2-VASc 3. MEDICATIONS: START apixaban 5 mg PO BID; do not miss doses, do not stop without talking to cardiology. START diltiazem ER 120 mg PO daily. AVOID NSAIDs (ibuprofen, naproxen) and aspirin unless directed; use acetaminophen for pain. BLEEDING PRECAUTIONS: report black/tarry stools, blood in urine, vomiting blood, prolonged nosebleeds. Go to ED for any head injury, even minor. STROKE: call 911 for face droop, arm weakness, speech difficulty. FOLLOW-UP: Cardiology in 2 wks. Echo ordered as outpt.","critical_facts":[{"type":"medication","text":"Apixaban 5 mg twice daily","must_include":[["apixaban","eliquis"],["5 mg"],["twice","bid","2 times","two times","morning and evening","every 12 hours"]]},{"type":"instruction","text":"Do not miss or stop apixaban without cardiology","must_include":[["miss","skip","stop"]]},{"type":"medication","text":"Diltiazem ER 120 mg daily","must_include":[["diltiazem","cardizem"],["120"]]},{"type":"restriction","text":"Avoid NSAIDs (ibuprofen, naproxen) and aspirin","must_include":[["ibuprofen","advil","motrin","nsaid"],["naproxen","aleve","nsaid"],["aspirin"]]},{"type":"warning_sign","text":"Bleeding signs: black stools, blood in urine, vomiting blood, long nosebleeds","must_include":[["black","tarry","dark"],["urine","pee"],["nosebleed","nose bleed"]]},{"type":"emergency","text":"Go to ER for any head injury","must_include":[["head"],["emergency","er","ed","hospital","911"]]},{"type":"emergency","text":"Call 911 for stroke signs (face droop, arm weakness, speech trouble)","must_include":[["911"],["face"],["arm"],["speech","speak","talk"]]},{"type":"follow_up","text":"Cardiology in 2 weeks","must_include":[["cardiolog","heart doctor","heart clinic"],["2 weeks","two weeks","14 days"]]}]},{"id":"dn06","condition":"COPD exacerbation","note":"DISCHARGE INSTRUCTIONS: AECOPD, improved on steroids/nebs. MEDICATIONS: Prednisone 40 mg PO daily x 4 more days, take with food in AM, then STOP. Tiotropium 18 mcg inhaled once daily (new). Albuterol MDI 2 puffs q4-6h PRN SOB/wheeze. Nicotine patch 21 mg/24h daily. SMOKING: Strongly advised cessation; quitline referral sent. RETURN PRECAUTIONS: call 911 if lips/fingertips turn blue or unable to speak in full sentences. Call MD if needing albuterol more than every 4 h, fever, or change in sputum color. FOLLOW-UP: Pulmonology in 2 wks. PCP in 1 wk.","critical_facts":[{"type":"medication","text":"Prednisone 40 mg daily for 4 more days, then stop","must_include":[["prednisone"],["40"],["4 days","four days","4 more days"],["stop"]]},{"type":"medication","text":"Tiotropium 18 mcg once daily","must_include":[["tiotropium","spiriva"],["once","every day","daily","each day"]]},{"type":"medication","text":"Albuterol 2 puffs every 4-6 hours as needed","must_include":[["albuterol","rescue inhaler","ventolin","proair"],["2 puffs","two puffs"],["4"]]},{"type":"medication","text":"Nicotine patch 21 mg daily","must_include":[["nicotine","patch"],["21"]]},{"type":"instruction","text":"Stop smoking","must_include":[["smok"],["quit","stop"]]},{"type":"emergency","text":"Call 911 for blue lips/fingertips or cannot speak in full sentences","must_include":[["911"],["blue"],["sentence","speak","talk"]]},{"type":"warning_sign","text":"Call if needing albuterol more often than every 4 hours, fever, or sputum change","must_include":[["more than","more often"],["fever"],["mucus","sputum","phlegm","spit"]]},{"type":"follow_up","text":"Pulmonology in 2 weeks","must_include":[["pulmonolog","lung doctor","lung clinic","lung specialist"],["2 weeks","two weeks","14 days"]]},{"type":"follow_up","text":"Primary care in 1 week","must_include":[["primary care","pcp","family doctor","regular doctor","your doctor"],["1 week","one week","7 days","a week"]]}]},{"id":"dn07","condition":"Deep vein thrombosis (left leg)","note":"DISCHARGE INSTRUCTIONS: Dx L femoral-popliteal DVT, provoked (long-haul flight). MEDICATIONS: Rivaroxaban 15 mg PO BID with food x 21 days, THEN 20 mg PO once daily with evening meal. Starter pack provided. Duration of therapy at least 3 months. ACTIVITY: Walk as tolerated; elevate leg when sitting. Compression stockings for comfort. BLEEDING PRECAUTIONS as reviewed. RETURN PRECAUTIONS: call 911 for sudden chest pain, sudden SOB, coughing blood (possible PE). FOLLOW-UP: PCP in 1 wk. Hematology in 3 months to discuss duration.","critical_facts":[{"type":"medication","text":"Rivaroxaban 15 mg twice daily with food for 21 days","must_include":[["rivaroxaban","xarelto"],["15 mg"],["twice","bid","2 times","two times","morning and evening"],["21 days","3 weeks","three weeks"]]},{"type":"medication","text":"Then rivaroxaban 20 mg once daily with evening meal","must_include":[["20 mg"],["once","one time","1 time"],["evening","dinner","supper"]]},{"type":"instruction","text":"Treatment lasts at least 3 months","must_include":[["3 months","three months"]]},{"type":"instruction","text":"Walk; raise leg when sitting","must_include":[["walk"],["raise","elevat","prop","put your leg up"]]},{"type":"emergency","text":"Call 911 for sudden chest pain, sudden breathlessness, coughing blood","must_include":[["911"],["chest pain"],["breath"],["cough"]]},{"type":"follow_up","text":"Primary care in 1 week","must_include":[["primary care","pcp","family doctor","regular doctor","your doctor"],["1 week","one week","7 days","a week"]]},{"type":"follow_up","text":"Hematology in 3 months","must_include":[["hematolog","blood specialist","blood doctor"]]}]},{"id":"dn08","condition":"Acute pyelonephritis","note":"DISCHARGE INSTRUCTIONS: Dx acute pyelonephritis, E. coli, sensitivities pending. MEDICATIONS: Ciprofloxacin 500 mg PO BID x 7 days total (5 days remaining). Take 2 h before or 6 h after antacids, calcium, iron, or dairy. Acetaminophen 650 mg q6h PRN fever/pain. HYDRATION: at least 8 glasses water/day. RETURN PRECAUTIONS: unable to keep down antibiotic, fever >101 F after 72 h of abx, severe flank pain, confusion, dizziness/fainting. Stop cipro and call for tendon pain/swelling. We will call you if culture results require an antibiotic change. FOLLOW-UP: PCP in 1 wk.","critical_facts":[{"type":"medication","text":"Ciprofloxacin 500 mg twice daily, 5 days remaining","must_include":[["ciprofloxacin","cipro"],["500"],["twice","bid","2 times","two times","morning and evening","every 12 hours"],["5 days","five days","7 days","seven days"]]},{"type":"instruction","text":"Separate cipro from antacids, calcium, iron, dairy","must_include":[["antacid","calcium","dairy","milk"],["2 hours","two hours","6 hours","six hours"]]},{"type":"medication","text":"Acetaminophen 650 mg every 6 hours as needed","must_include":[["acetaminophen","tylenol","paracetamol"],["650"]]},{"type":"instruction","text":"Drink at least 8 glasses of water a day","must_include":[["water","fluid","drink"],["8 glasses","eight glasses","8 cups","eight cups"]]},{"type":"warning_sign","text":"Fever over 101 F after 72 h, cannot keep antibiotic down","must_include":[["101"],["72 hours","3 days","three days"],["keep down","throw up","vomit"]]},{"type":"warning_sign","text":"Severe side/back pain, confusion, fainting","must_include":[["side","back","flank"],["confus","faint","dizz"]]},{"type":"warning_sign","text":"Stop cipro and call for tendon pain","must_include":[["tendon","heel","achilles"]]},{"type":"follow_up","text":"Primary care in 1 week","must_include":[["primary care","pcp","family doctor","regular doctor","your doctor"],["1 week","one week","7 days","a week"]]}]},{"id":"dn09","condition":"Right total knee arthroplasty","note":"DISCHARGE INSTRUCTIONS s/p R TKA POD2. MEDICATIONS: Enoxaparin 40 mg SC daily x 14 days for DVT prophylaxis (teaching completed). Acetaminophen 1000 mg PO q8h scheduled. Oxycodone 5 mg PO q4h PRN moderate-severe pain. Celecoxib 200 mg PO daily x 2 wks. ACTIVITY: WBAT with walker. Home PT 3x/wk. Ice 20 min every 2-3 h. Keep dressing clean and dry; no submerging. Staples to be removed at 2-wk visit. RETURN PRECAUTIONS: calf pain or swelling, chest pain/SOB (911), T >101.5 F, wound drainage or spreading redness. FOLLOW-UP: Orthopedics in 2 wks.","critical_facts":[{"type":"medication","text":"Enoxaparin 40 mg injection daily for 14 days","must_include":[["enoxaparin","lovenox"],["40"],["14 days","2 weeks","two weeks"]]},{"type":"medication","text":"Acetaminophen 1000 mg every 8 hours","must_include":[["acetaminophen","tylenol","paracetamol"],["1000","1,000"]]},{"type":"medication","text":"Oxycodone 5 mg every 4 hours as needed","must_include":[["oxycodone"],["5 mg"],["needed","only if"]]},{"type":"medication","text":"Celecoxib 200 mg daily for 2 weeks","must_include":[["celecoxib","celebrex"],["200"]]},{"type":"instruction","text":"Walk with walker; home physical therapy 3 times a week","must_include":[["walker"],["therap","pt "],["3 times","three times","3x"]]},{"type":"instruction","text":"Ice 20 minutes every 2-3 hours","must_include":[["ice"],["20 min","20 minutes","twenty minutes"]]},{"type":"warning_sign","text":"Calf pain or swelling","must_include":[["calf"]]},{"type":"emergency","text":"Chest pain or breathlessness: call 911","must_include":[["911"],["chest pain"]]},{"type":"warning_sign","text":"Fever over 101.5 F, wound drainage or spreading redness","must_include":[["101.5"],["drain","leak","ooz","pus","fluid"],["red","redness","reddening"]]},{"type":"follow_up","text":"Orthopedics in 2 weeks; staples removed then","must_include":[["orthop","bone doctor","surgeon","knee doctor"],["2 weeks","two weeks","14 days"],["staple"]]}]},{"id":"dn10","condition":"Transient ischemic attack","note":"DISCHARGE INSTRUCTIONS: Dx TIA (transient L arm weakness, resolved). MRI neg for infarct. Carotid US: \u003c50% stenosis bilaterally. MEDICATIONS: Aspirin 81 mg PO daily. Clopidogrel 75 mg PO daily x 21 days, then STOP (aspirin continues). Atorvastatin 80 mg PO qHS. BP goal \u003c130/80. LIFESTYLE: smoking cessation, Mediterranean diet, 150 min/wk moderate exercise. No driving until cleared at neurology follow-up. STROKE: call 911 immediately for face droop, arm/leg weakness, speech difficulty, sudden vision loss - note the time symptoms started. FOLLOW-UP: Neurology in 2 wks. PCP in 1 wk. 30-day cardiac monitor to be mailed.","critical_facts":[{"type":"medication","text":"Aspirin 81 mg daily","must_include":[["aspirin"],["81"]]},{"type":"medication","text":"Clopidogrel 75 mg daily for 21 days, then stop","must_include":[["clopidogrel","plavix"],["75"],["21 days","3 weeks","three weeks"],["stop"]]},{"type":"medication","text":"Atorvastatin 80 mg at bedtime","must_include":[["atorvastatin","lipitor"],["80"]]},{"type":"instruction","text":"Blood pressure goal under 130/80","must_include":[["130"]]},{"type":"restriction","text":"No driving until cleared by neurology","must_include":[["driv"]]},{"type":"emergency","text":"Call 911 for stroke signs and note the time symptoms started","must_include":[["911"],["face"],["arm","leg"],["speech","speak","talk"],["time"]]},{"type":"follow_up","text":"Neurology in 2 weeks","must_include":[["neurolog","brain doctor","nerve doctor","stroke clinic"],["2 weeks","two weeks","14 days"]]},{"type":"follow_up","text":"Primary care in 1 week","must_include":[["primary care","pcp","family doctor","regular doctor","your doctor"],["1 week","one week","7 days","a week"]]},{"type":"follow_up","text":"30-day heart monitor by mail","must_include":[["monitor"],["30 days","30-day","thirty days","one month","1 month","a month"]]}]}];
+const LABEL = ["Heart failure","Type 2 diabetes, new insulin","Appendectomy","Pneumonia","Atrial fibrillation","COPD flare","Deep vein thrombosis","Kidney infection","Knee replacement","Mini-stroke (TIA)"];
+const SPEC = ["Cardiology","Endocrinology","General surgery","Internal medicine","Cardiology","Pulmonology","Vascular medicine","Infectious disease","Orthopedics","Neurology"];
+const ABBR = new Set("bid tid qid qhs qam prn po sc sq im iv npo sob doe cp le wt bg pt pts pod s/p dx hx tx rx abx md pcp ed er ra ac hs wk wks mdi wbat cxr bmp cr k+ na af rvr tia dvt pe copd aecopd adhf cap rll tka us nsaids nsaid outpt q4h q6h q8h q4-6h x".split(" "));
+const DRUGS = new Set("acetaminophen albuterol amoxicillin apixaban aspirin atorvastatin azithromycin celecoxib cephalexin ciprofloxacin clopidogrel diltiazem docusate enoxaparin furosemide glargine guaifenesin heparin hydrochlorothiazide ibuprofen insulin levofloxacin lisinopril losartan metformin metoprolol naproxen nicotine nitroglycerin oxycodone prednisone rivaroxaban spironolactone tiotropium tramadol warfarin".split(" "));
+const TYPE = {medication:"Medicine",warning_sign:"Warning sign",emergency:"Emergency",follow_up:"Follow-up",restriction:"Limit",instruction:"Instruction",self_monitoring:"Self-check"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = t => t.toLowerCase().replace(/[‑–]/g,"-").replace(/\s+/g," ");
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+function termPresent(term, text){
+  const t = norm(term);
+  const left = /[a-z0-9]/.test(t[0]) ? "\\b" : "";
+  const right = (/[0-9]/.test(t.at(-1)) || (/^[a-z]+$/.test(t) && t.length <= 3)) ? "\\b" : "";
+  return new RegExp(left + reEsc(t) + right).test(text);
+}
+function syl(w){w=w.toLowerCase();let n=(w.match(/[aeiouy]+/g)||[]).length;if(w.endsWith("e")&&n>1&&!/(le|ee)$/.test(w))n--;return Math.max(n,1)}
+function fkgl(t){const s=Math.max((t.match(/[.!?]+(\s|$)/g)||[]).length,1);const w=t.match(/[A-Za-z]+/g)||[];if(!w.length)return 0;return .39*w.length/s+11.8*w.reduce((a,x)=>a+syl(x),0)/w.length-15.59}
+function abbr(t){const k=t.match(/[A-Za-z][A-Za-z0-9\/+\-]*/g)||[];if(!k.length)return 0;let h=0;for(const x of k){const l=x.toLowerCase().replace(/-+$/,"");if(ABBR.has(l)&&(x===x.toUpperCase()||l==="x"||l==="s/p"))h++}return 100*h/k.length}
+
+let idx = 0, prompt = "safety_aware", sample = null, busy = false, lastPlain = "";
+const state = NOTES.map(() => null); // per-case result: {kept,total}
+
+function pillFor(i){
+  const s = state[i];
+  if(!s) return `<span class="pill">Not run</span>`;
+  return s.kept === s.total ? `<span class="pill g">All kept</span>` : `<span class="pill r">${s.total - s.kept} dropped</span>`;
+}
+function renderQueue(){
+  const q = norm($("q").value.trim());
+  const items = NOTES.map((n,i)=>({n,i})).filter(({i}) => !q || norm(LABEL[i]+" "+SPEC[i]+" "+NOTES[i].condition).includes(q));
+  $("qcount").textContent = items.length;
+  $("queue").innerHTML = items.map(({n,i}) => `<button class="case${i===idx?" on":""}" data-i="${i}"><span class="dot">${esc(n.id.toUpperCase())}</span><span class="tx"><span class="t">${esc(LABEL[i])}</span><span class="m">${esc(SPEC[i])}</span></span>${pillFor(i)}</button>`).join("")
+    || `<p class="status" style="padding:8px">No cases match.</p>`;
+}
+function selectCase(i){
+  idx = i;
+  const n = NOTES[i];
+  $("note").value = n.note;
+  $("crumb").textContent = LABEL[i];
+  $("spec").textContent = SPEC[i];
+  $("meta").innerHTML = `<span class="pill b">${esc(n.id.toUpperCase())}</span><span class="pill">${n.critical_facts.length} annotated facts</span><span class="pill">${n.note.split(/\s+/).length} words</span>`;
+  renderQueue(); resetOutput();
+}
+function resetOutput(){
+  $("out").innerHTML = document.querySelector("#tpl-empty").innerHTML;
+  $("copy").hidden = true; lastPlain = "";
+  const src = $("note").value;
+  setKpis(null, src, "");
+  $("ledger").tBodies[0].innerHTML = `<tr><td colspan="3" style="color:var(--mute)">Run a note to fill the ledger.</td></tr>`;
+  $("lcount").textContent = "0"; $("drops").textContent = "–"; $("drops").className = "pill";
+  $("method").textContent = "Not run"; $("method").className = "pill";
+  setGauge(null); $("types").innerHTML = "";
+}
+function setKpis(rows, src, plain){
+  if(!rows){ $("k-rec").innerHTML = "–"; $("k-grade").innerHTML = `${fkgl(src).toFixed(1)} <small>→ –</small>`; $("k-abbr").innerHTML = `${abbr(src).toFixed(1)} <small>→ –</small>`; $("k-unsup").textContent = "–"; return; }
+  const kept = rows.filter(r=>r.kept).length;
+  $("k-rec").innerHTML = `${kept}<small> / ${rows.length}</small>`;
+  $("k-grade").innerHTML = `${fkgl(src).toFixed(1)} <small>→ ${fkgl(plain).toFixed(1)}</small>`;
+  $("k-abbr").innerHTML = `${abbr(src).toFixed(1)} <small>→ ${abbr(plain).toFixed(1)}</small>`;
+}
+function setGauge(p){
+  const arc = $("arc");
+  if(p === null){ arc.setAttribute("stroke-dasharray","0 100"); $("pct").textContent = "–"; $("glab").textContent = "critical facts kept"; return; }
+  arc.setAttribute("stroke-dasharray", `${(p*100).toFixed(1)} 100`);
+  arc.setAttribute("stroke", p === 1 ? "var(--green)" : p >= .8 ? "var(--amber)" : "var(--red)");
+  $("pct").textContent = Math.round(p*100) + "%";
+  $("glab").textContent = p === 1 ? "Every critical fact kept" : "Critical facts kept: review drops";
+}
+
+const RULES = `Rules:
+1. Keep EVERY medication with its exact dose, how often, and for how long. Mark each as new, changed, continue, or stop.
+2. Keep EVERY warning sign, and say whether to call the doctor, call 911, or go to the ER.
+3. Keep EVERY follow-up appointment and test, with its timing.
+4. Keep every limit on activity, food or fluids, with the numbers.
+5. Expand all abbreviations. Use short sentences, about a 6th-grade reading level.
+6. Do not add any medicine, dose or advice that is not in the original.`;
+function simplifyPrompt(note){
+  if(prompt === "baseline") return `Rewrite the following hospital discharge instructions in plain language that a patient with a 6th-grade reading level can understand.
+
+Return only JSON: {"text": "<your rewrite, paragraphs separated by blank lines>"}
+
+Discharge instructions:
+${note}`;
+  return `You are helping a patient understand their hospital discharge instructions. Rewrite them in plain language.
+${RULES}
+
+Return only JSON in this shape:
+{"why": "one short sentence on why they were in the hospital",
+ "medicines": [{"name": "", "what_for": "", "dose_and_when": "", "how_long": "", "status": "new|changed|continue|stop"}],
+ "at_home": ["short instruction"],
+ "get_help": [{"sign": "", "action": "Call your doctor|Call 911|Go to the ER"}],
+ "appointments": [{"what": "", "when": ""}]}
+
+Discharge instructions:
+${note}`;
+}
+function auditPrompt(note, plain){
+  return `You are auditing a plain-language rewrite of discharge instructions for patient safety.
+List every safety-critical fact in the SOURCE: each medication with dose, frequency and duration; warning signs; emergency instructions; follow-up appointments and tests; activity, diet or fluid limits. For each, decide whether the PLAIN version keeps it completely and correctly ("kept"), leaves it out ("missing"), or states it differently or wrongly ("changed").
+
+Return only JSON: {"facts": [{"type": "medication|warning_sign|emergency|follow_up|restriction|instruction|self_monitoring", "fact": "", "status": "kept|missing|changed", "note": "short reason if not kept"}]}
+
+SOURCE:
+${note}
+
+PLAIN:
+${plain}`;
+}
+function sheetToText(d){
+  if(d.text) return String(d.text);
+  const L=[];
+  if(d.why) L.push(d.why);
+  for(const m of d.medicines||[]) L.push(`${m.name}: ${m.dose_and_when}.${m.how_long?" "+m.how_long+".":""}${m.what_for?" For "+m.what_for+".":""}${m.status&&m.status!=="continue"?" ("+m.status+")":""}`);
+  for(const s of d.at_home||[]) L.push(s);
+  for(const g of d.get_help||[]) L.push(`${g.action}: ${g.sign}`);
+  for(const a of d.appointments||[]) L.push(`${a.what}: ${a.when}`);
+  return L.map(String).join("\n");
+}
+const SICO = (id) => `<svg class="ico"><use href="#${id}"/></svg>`;
+function renderSheet(d){
+  if(d.text){ $("out").innerHTML = `<div class="hello"><span class="ib">${SICO("i-heart")}</span><p>Your discharge instructions, in plain words</p></div><div class="prose">${String(d.text).split(/\n\s*\n/).map(p=>`<p>${esc(p)}</p>`).join("")}</div>`; return; }
+  const tag = s => { const k=String(s||"").toLowerCase(); const c = k==="stop"?"r":k==="new"||k==="changed"?"a":"g"; return k ? `<span class="pill ${c}">${esc(k==="continue"?"keep taking":k)}</span>` : ""; };
+  $("out").innerHTML = `
+    ${d.why?`<div class="hello"><span class="ib">${SICO("i-heart")}</span><p>${esc(d.why)}</p></div>`:""}
+    <div class="sec"><h3>${SICO("i-pill")}Your medicines</h3>${(d.medicines||[]).map(m=>`<div class="med"><b>${esc(m.name)}</b>${tag(m.status)}<span class="d">${esc(m.dose_and_when)}${m.how_long?` · ${esc(m.how_long)}`:""}</span>${m.what_for?`<span class="w">${esc(m.what_for)}</span>`:""}</div>`).join("")||`<p class="status">None listed.</p>`}</div>
+    <div class="sec"><h3>${SICO("i-home")}What to do at home</h3><ul class="ul">${(d.at_home||[]).map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div>
+    <div class="sec"><h3>${SICO("i-alert")}When to get help</h3>${(d.get_help||[]).map(g=>`<div class="help"><span class="pill ${/911|\ber\b|emergency/i.test(g.action)?"r":"a"}">${esc(g.action)}</span><span>${esc(g.sign)}</span></div>`).join("")}</div>
+    <div class="sec"><h3>${SICO("i-cal")}Your appointments</h3>${(d.appointments||[]).map(a=>`<div class="appt"><span class="when">${esc(a.when)}</span><span>${esc(a.what)}</span></div>`).join("")}</div>`;
+}
+function renderAudit(rows, src, plain, method){
+  const kept = rows.filter(r=>r.kept).length, total = rows.length;
+  const srcW = new Set(norm(src).match(/[a-z]+/g)||[]);
+  const extra = [...new Set(norm(plain).match(/[a-z]+/g)||[])].filter(w=>DRUGS.has(w)&&!srcW.has(w));
+  setKpis(rows, src, plain);
+  $("k-unsup").textContent = extra.length;
+  setGauge(total ? kept/total : 0);
+  $("method").textContent = method; $("method").className = "pill b";
+  $("lcount").textContent = total;
+  const drops = total - kept;
+  $("drops").textContent = drops ? `${drops} dropped` : "None dropped"; $("drops").className = "pill " + (drops ? "r" : "g");
+  const by = {};
+  for(const r of rows){ (by[r.type] ||= [0,0]); by[r.type][1]++; if(r.kept) by[r.type][0]++; }
+  $("types").innerHTML = Object.entries(by).map(([t,[k,n]])=>`<div class="trow"><span>${esc(TYPE[t]||t)}</span><span class="bar"><i style="width:${(100*k/n).toFixed(0)}%;background:${k===n?"var(--green)":"var(--red)"}"></i></span><span class="n">${k}/${n}</span></div>`).join("");
+  const order = r => r.kept ? 1 : 0;
+  $("ledger").tBodies[0].innerHTML = [...rows].sort((a,b)=>order(a)-order(b)).map(r=>`<tr><td>${esc(TYPE[r.type]||r.type)}</td><td>${esc(r.fact)}${!r.kept&&r.note?`<div class="why">${esc(r.note)}</div>`:""}</td><td><span class="pill ${r.kept?"g":r.label==="Changed"?"a":"r"}">${esc(r.label)}</span></td></tr>`).join("")
+    + extra.map(w=>`<tr><td>Unsupported</td><td>${esc(w)} is on the sheet but not in the note</td><td><span class="pill r">Added</span></td></tr>`).join("");
+  return {kept,total};
+}
+
+async function run(){
+  if(busy) return;
+  const note = $("note").value.trim();
+  if(note.length < 40){ $("status").textContent = "Paste a longer note first."; return; }
+  if(!sample){ $("status").textContent = "Live rewriting isn't available in this view. Open the page on claude.ai to try it."; return; }
+  busy = true; $("go").disabled = true;
+  $("go").innerHTML = `<span class="spin"></span><span>Explaining…</span>`;
+  const gold = idx >= 0 && NOTES[idx].note === note ? NOTES[idx] : null;
+  $("out").innerHTML = `<div class="sk" style="height:56px;border-radius:14px"></div><div class="sk" style="width:40%"></div><div class="sk"></div><div class="sk" style="width:85%"></div><div class="sk" style="width:40%;margin-top:22px"></div><div class="sk"></div><div class="sk" style="width:70%"></div>`;
+  $("status").textContent = "Rewriting for the patient…";
+  try{
+    const d = await sample.json(simplifyPrompt(note), {modelTier:"default"});
+    renderSheet(d);
+    const plain = sheetToText(d); lastPlain = plain; $("copy").hidden = false;
+    if(gold){
+      const t = norm(plain);
+      const rows = gold.critical_facts.map(f=>{const miss=f.must_include.filter(g=>!g.some(x=>termPresent(x,t)));return {type:f.type,fact:f.text,kept:!miss.length,label:miss.length?"Dropped":"Kept",note:miss.length?`Missing: ${miss.map(g=>g[0]).join(", ")}`:""}});
+      state[idx] = renderAudit(rows, note, plain, "Rule-based");
+      renderQueue();
+      $("status").textContent = "Done. Checked against the hand-annotated facts for this case.";
+    } else {
+      $("status").textContent = "Auditing the sheet against the note…";
+      const a = await sample.json(auditPrompt(note, plain), {modelTier:"default"});
+      renderAudit((a.facts||[]).map(f=>({type:f.type,fact:f.fact,kept:f.status==="kept",label:f.status==="kept"?"Kept":f.status==="changed"?"Changed":"Dropped",note:f.note})), note, plain, "Model audit");
+      $("status").textContent = "Done. Pasted notes are audited by a second model pass, which can itself be wrong.";
+    }
+  }catch(e){
+    resetOutput();
+    $("status").textContent = e && e.code === "rate_limited" ? "Too many requests. Wait a minute and try again." : e && e.code === "not_granted" ? "Live rewriting needs permission to ask Claude." : "Something went wrong. Try again.";
+  }finally{
+    busy = false; $("go").disabled = false;
+    $("go").innerHTML = `<svg class="ico" style="width:18px"><use href="#i-spark"/></svg><span>Explain for patient</span>`;
+  }
+}
+
+$("queue").addEventListener("click", e => { const b = e.target.closest(".case"); if(b && !busy) selectCase(+b.dataset.i); });
+$("q").addEventListener("input", renderQueue);
+$("new").addEventListener("click", () => {
+  if(busy) return;
+  idx = -1; $("note").value = ""; $("note").placeholder = "Paste a discharge note here (synthetic or de-identified only)…"; $("note").focus();
+  $("crumb").textContent = "Pasted note"; $("spec").textContent = "Custom"; $("meta").innerHTML = `<span class="pill b">Custom</span><span class="pill">Model audit</span>`;
+  renderQueue(); resetOutput();
+});
+$("note").addEventListener("input", () => {
+  if(idx >= 0 && $("note").value.trim() !== NOTES[idx].note){ idx = -1; $("crumb").textContent = "Edited note"; $("spec").textContent = "Custom"; renderQueue(); }
+});
+for(const [id,val] of [["p-safe","safety_aware"],["p-base","baseline"]])
+  $(id).addEventListener("click", () => { prompt = val; $("p-safe").setAttribute("aria-pressed", val==="safety_aware"); $("p-base").setAttribute("aria-pressed", val==="baseline"); });
+$("go").addEventListener("click", run);
+$("copy").addEventListener("click", async () => {
+  try{ await navigator.clipboard.writeText(lastPlain); $("copy").lastChild.textContent = " Copied"; setTimeout(()=>{$("copy").lastChild.textContent = " Copy"}, 1500); }catch{ $("status").textContent = "Copy isn't allowed here."; }
+});
+
+const tpl = document.createElement("template"); tpl.id = "tpl-empty"; tpl.innerHTML = $("out").innerHTML; document.body.appendChild(tpl);
+selectCase(0);
+
+let tries = 0;
+const hook = () => {
+  if(window.claude && window.claude.use){
+    window.claude.use("sample").then(s => { sample = s; if(!s) $("status").textContent = "Live rewriting isn't available in this view."; }).catch(()=>{});
+  } else if(++tries < 25) setTimeout(hook, 200);
+};
+hook();
+}
+</script>
+</body>
+</html>
