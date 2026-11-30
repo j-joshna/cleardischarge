@@ -4,6 +4,8 @@
 
 Author: Joshna Mariya Jose
 
+**Live demo:** https://claude.ai/artifact/TgXafdVFh2gfg5sU4gzqb8 (a static copy of the interface is in `demo/index.html`)
+
 ## Why this matters
 
 Discharge instructions are written for clinicians: *"Furosemide 40 mg PO BID. Call MD for wt gain >2 lb in 1 day."* Many patients go home without understanding their medications, warning signs or follow-up plans, and misunderstanding them is linked to medication errors and readmissions.
