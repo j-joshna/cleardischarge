@@ -29,12 +29,14 @@ RESULTS = Path(__file__).parent / "results"
 
 
 def generate(notes, conditions, provider, model):
+    import os
     from cleardischarge.simplify import simplify
+    model_name = model or os.getenv("CD_MODEL") or "provider default"
     rows = []
     for note in notes:
         for cond in conditions:
             print(f"  {note['id']} / {cond}", file=sys.stderr)
-            rows.append({"id": note["id"], "condition": cond,
+            rows.append({"id": note["id"], "condition": cond, "model": model_name,
                          "output": simplify(note["note"], cond, provider, model)})
     return rows
 

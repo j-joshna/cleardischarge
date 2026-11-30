@@ -4,8 +4,6 @@
 
 Author: Joshna Mariya Jose
 
-**Live demo:** https://claude.ai/artifact/TgXafdVFh2gfg5sU4gzqb8 (a static copy of the interface is in `demo/index.html`)
-
 ## Why this matters
 
 Discharge instructions are written for clinicians: *"Furosemide 40 mg PO BID. Call MD for wt gain >2 lb in 1 day."* Many patients go home without understanding their medications, warning signs or follow-up plans, and misunderstanding them is linked to medication errors and readmissions.
@@ -28,6 +26,22 @@ Large language models can rewrite these instructions in plain language. Readabil
 | **Readability** (`src/cleardischarge/readability.py`) | Flesch-Kincaid grade level, plus **clinical abbreviations per 100 words**. Flesch-Kincaid rewards short words, so it scores "PO BID PRN" as easy; the source notes rate around grade 7–9 but carry 6–17 abbreviations per 100 words. |
 
 The checker is deliberately rule-based rather than an LLM judge, so every pass or fail traces back to an exact term and the evaluation itself carries no model error.
+
+## Demo
+
+**Live demo:** https://j-joshna.github.io/cleardischarge/
+
+The demo is a single static page (`demo/index.html`) with no backend:
+
+- **Saved results:** it reads `results/outputs.jsonl` from the evaluation run and shows each case's patient sheet and safety ledger, with no key needed.
+- **Live mode:** a visitor can connect their own Anthropic or OpenAI API key. The key stays in their browser tab and is sent only to that provider.
+
+To run it locally:
+
+```bash
+python -m http.server 8000
+# then open http://localhost:8000/demo/
+```
 
 ## Quick start
 

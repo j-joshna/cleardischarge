@@ -41,7 +41,18 @@ button{cursor:pointer}
 .search input{border:0;background:none;outline:0;flex:1;font-size:15px;color:var(--ink)}
 .top .sp{flex:1}
 .ibtn{width:46px;height:46px;border-radius:14px;background:var(--card);border:0;box-shadow:var(--shadow);display:grid;place-items:center;color:var(--mute)}
-.who{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:6px 14px 6px 6px;box-shadow:var(--shadow)}
+.who{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:6px 14px 6px 6px;box-shadow:var(--shadow);border:0;text-align:left;min-height:46px}
+.who .av.on{background:var(--green)}
+.conn{margin-bottom:18px;display:grid;grid-template-columns:180px minmax(0,1fr) minmax(0,1.4fr) auto;gap:12px;align-items:end}
+.conn[hidden]{display:none}
+.fld label{display:block;font-size:12px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.fld select,.fld input{width:100%;height:44px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:0 12px;font-size:15px;outline:0}
+.fld input:focus,.fld select:focus{border-color:var(--blue)}
+.conn .btns{display:flex;gap:8px}
+.ghost{border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:0 14px;font-weight:600;color:var(--mute)}
+.conn .hint{grid-column:1/-1;font-size:12.5px;color:var(--mute);margin:0}
+@media(max-width:980px){.conn{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.conn .btns{grid-column:1/-1}}
+@media(max-width:640px){.conn{grid-template-columns:minmax(0,1fr)}}
 .av{width:34px;height:34px;border-radius:10px;background:#2f6bff;color:#fff;letter-spacing:.02em;display:grid;place-items:center;font-weight:700;font-size:13px}
 .who b{display:block;font-size:14px;line-height:1.2}.who div span{font-size:12px;color:var(--mute)}
 /* head */
@@ -136,7 +147,7 @@ td .why{font-size:12.5px;color:var(--red);margin-top:2px}
 @keyframes r{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){.spin,.sk{animation:none}.trow .bar i{transition:none}}
 @media(max-width:1240px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.qcard{grid-column:1/-1}.queue{flex-direction:row;overflow-x:auto;max-height:none;scroll-snap-type:x mandatory}.case{flex:0 0 250px;scroll-snap-align:start;border-color:var(--line)}}
-@media(max-width:980px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,1fr)}.audit{grid-template-columns:minmax(0,1fr)}.who div,.ibtn{display:none}}
+@media(max-width:980px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,1fr)}.audit{grid-template-columns:minmax(0,1fr)}.ibtn{display:none}}
 @media(max-width:640px){.top .sp{display:none}.search{max-width:none}.who{padding:6px}.app{grid-template-columns:minmax(0,1fr)}.rail{display:none}.kpis{gap:10px}.kpi{padding:12px;gap:10px}.kpi .ib{width:36px;height:36px}.kpi .v{font-size:20px}.primary{margin-left:0;width:100%;justify-content:center}
 .stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
 </style>
@@ -179,8 +190,16 @@ td .why{font-size:12.5px;color:var(--red);margin-top:2px}
       <label class="search"><svg class="ico"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search cases by condition or specialty" aria-label="Search cases"></label>
       <span class="sp"></span>
       <button class="ibtn" aria-label="Notifications"><svg class="ico"><use href="#i-bell"/></svg></button>
-      <div class="who"><span class="av">CD</span><div><b>Discharge desk</b><span>Research prototype</span></div></div>
+      <button class="who" id="conn" aria-expanded="false" aria-controls="connp"><span class="av" id="conn-av">AI</span><div><b id="conn-t">Connect a model</b><span id="conn-s">Live mode is off</span></div></button>
     </div>
+
+    <section class="card pad conn" id="connp" hidden aria-label="Model connection">
+      <div class="fld"><label for="prov">Provider</label><select id="prov"><option value="anthropic">Anthropic</option><option value="openai">OpenAI</option></select></div>
+      <div class="fld"><label for="model">Model</label><input id="model" autocomplete="off" spellcheck="false"></div>
+      <div class="fld"><label for="key">API key</label><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key"></div>
+      <div class="btns"><button class="primary" id="save" style="margin:0">Connect</button><button class="ghost" id="forget">Forget</button></div>
+      <p class="hint">Your key stays in this browser tab and is sent only to the provider you choose. Without a key, the demo shows the saved outputs from the evaluation run.</p>
+    </section>
 
     <div class="crumb">Discharges <span>›</span> Cases <span>›</span> <b id="crumb">Heart failure</b></div>
     <div class="head">
@@ -272,12 +291,14 @@ function syl(w){w=w.toLowerCase();let n=(w.match(/[aeiouy]+/g)||[]).length;if(w.
 function fkgl(t){const s=Math.max((t.match(/[.!?]+(\s|$)/g)||[]).length,1);const w=t.match(/[A-Za-z]+/g)||[];if(!w.length)return 0;return .39*w.length/s+11.8*w.reduce((a,x)=>a+syl(x),0)/w.length-15.59}
 function abbr(t){const k=t.match(/[A-Za-z][A-Za-z0-9\/+\-]*/g)||[];if(!k.length)return 0;let h=0;for(const x of k){const l=x.toLowerCase().replace(/-+$/,"");if(ABBR.has(l)&&(x===x.toUpperCase()||l==="x"||l==="s/p"))h++}return 100*h/k.length}
 
-let idx = 0, prompt = "safety_aware", sample = null, busy = false, lastPlain = "";
+let idx = 0, prompt = "safety_aware", llm = null, busy = false, lastPlain = "";
+const SAVED = {}; // id -> {condition: {output, model}}
+const DEFAULT_MODEL = {anthropic:"claude-haiku-4-5", openai:"gpt-4o-mini"};
 const state = NOTES.map(() => null); // per-case result: {kept,total}
 
 function pillFor(i){
   const s = state[i];
-  if(!s) return `<span class="pill">Not run</span>`;
+  if(!s) return SAVED[NOTES[i].id] ? `<span class="pill b">Saved</span>` : `<span class="pill">Not run</span>`;
   return s.kept === s.total ? `<span class="pill g">All kept</span>` : `<span class="pill r">${s.total - s.kept} dropped</span>`;
 }
 function renderQueue(){
@@ -371,9 +392,23 @@ function sheetToText(d){
   for(const a of d.appointments||[]) L.push(`${a.what}: ${a.when}`);
   return L.map(String).join("\n");
 }
+function mdish(text){
+  const out = []; let list = null;
+  const close = () => { if(list){ out.push(`<ul class="ul">${list.join("")}</ul>`); list = null; } };
+  for(const raw of String(text).split(/\r?\n/)){
+    const line = raw.trim().replace(/\*\*(.+?)\*\*/g,"$1");
+    if(!line){ close(); continue; }
+    const b = line.match(/^(?:[-*\u2022]|\d+[.)])\s+(.*)$/);
+    if(b){ (list ||= []).push(`<li>${esc(b[1])}</li>`); continue; }
+    close();
+    const h = line.match(/^#{1,6}\s+(.*)$/) || (/^[^.!?]{2,48}:$/.test(line) ? [0, line.slice(0,-1)] : null);
+    out.push(h ? `<div class="sec"><h3>${esc(h[1])}</h3></div>` : `<p>${esc(line)}</p>`);
+  }
+  close(); return out.join("");
+}
 const SICO = (id) => `<svg class="ico"><use href="#${id}"/></svg>`;
 function renderSheet(d){
-  if(d.text){ $("out").innerHTML = `<div class="hello"><span class="ib">${SICO("i-heart")}</span><p>Your discharge instructions, in plain words</p></div><div class="prose">${String(d.text).split(/\n\s*\n/).map(p=>`<p>${esc(p)}</p>`).join("")}</div>`; return; }
+  if(d.text){ $("out").innerHTML = `<div class="hello"><span class="ib">${SICO("i-heart")}</span><p>Your discharge instructions, in plain words</p></div><div class="prose">${mdish(d.text)}</div>`; return; }
   const tag = s => { const k=String(s||"").toLowerCase(); const c = k==="stop"?"r":k==="new"||k==="changed"?"a":"g"; return k ? `<span class="pill ${c}">${esc(k==="continue"?"keep taking":k)}</span>` : ""; };
   $("out").innerHTML = `
     ${d.why?`<div class="hello"><span class="ib">${SICO("i-heart")}</span><p>${esc(d.why)}</p></div>`:""}
@@ -402,35 +437,71 @@ function renderAudit(rows, src, plain, method){
   return {kept,total};
 }
 
+function auditGold(gold, note, plain){
+  const t = norm(plain);
+  const rows = gold.critical_facts.map(f=>{const miss=f.must_include.filter(g=>!g.some(x=>termPresent(x,t)));return {type:f.type,fact:f.text,kept:!miss.length,label:miss.length?"Dropped":"Kept",note:miss.length?`Missing: ${miss.map(g=>g[0]).join(", ")}`:""}});
+  state[NOTES.indexOf(gold)] = renderAudit(rows, note, plain, "Rule-based");
+  renderQueue();
+}
+function showSaved(gold){
+  const o = SAVED[gold.id][prompt];
+  renderSheet({text: o.output});
+  lastPlain = String(o.output); $("copy").hidden = false;
+  auditGold(gold, gold.note, lastPlain);
+  $("status").textContent = `Saved output from the evaluation run${o.model ? " (" + o.model + ")" : ""}, checked against the hand-annotated facts.`;
+}
+async function callLLM(prompt){
+  const {provider, model, key} = llm;
+  if(provider === "anthropic"){
+    const r = await fetch("https://api.anthropic.com/v1/messages", {method:"POST", headers:{"x-api-key":key, "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true", "content-type":"application/json"},
+      body: JSON.stringify({model, max_tokens:2000, temperature:0, messages:[{role:"user", content:prompt}]})});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(j.error && j.error.message || "HTTP " + r.status);
+    return (j.content||[]).map(b=>b.text||"").join("");
+  }
+  const r = await fetch("https://api.openai.com/v1/chat/completions", {method:"POST", headers:{"authorization":"Bearer " + key, "content-type":"application/json"},
+    body: JSON.stringify({model, temperature:0, response_format:{type:"json_object"}, messages:[{role:"user", content:prompt}]})});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error && j.error.message || "HTTP " + r.status);
+  return j.choices && j.choices[0] && j.choices[0].message.content || "";
+}
+async function llmJSON(prompt){
+  const txt = await callLLM(prompt);
+  const m = txt.match(/\{[\s\S]*\}/);
+  if(!m) throw new Error("The model did not return JSON.");
+  return JSON.parse(m[0]);
+}
+
 async function run(){
   if(busy) return;
   const note = $("note").value.trim();
   if(note.length < 40){ $("status").textContent = "Paste a longer note first."; return; }
-  if(!sample){ $("status").textContent = "Live rewriting isn't available in this view. Open the page on claude.ai to try it."; return; }
+  const gold = idx >= 0 && NOTES[idx].note === note ? NOTES[idx] : null;
+  if(!llm){
+    if(gold && SAVED[gold.id] && SAVED[gold.id][prompt]){ showSaved(gold); return; }
+    $("status").textContent = gold && SAVED[gold.id] ? "No saved output for this prompt. Connect a model to run it live." : "Connect a model (top right) to run this live.";
+    openConn(true); return;
+  }
   busy = true; $("go").disabled = true;
   $("go").innerHTML = `<span class="spin"></span><span>Explaining…</span>`;
-  const gold = idx >= 0 && NOTES[idx].note === note ? NOTES[idx] : null;
   $("out").innerHTML = `<div class="sk" style="height:56px;border-radius:14px"></div><div class="sk" style="width:40%"></div><div class="sk"></div><div class="sk" style="width:85%"></div><div class="sk" style="width:40%;margin-top:22px"></div><div class="sk"></div><div class="sk" style="width:70%"></div>`;
   $("status").textContent = "Rewriting for the patient…";
   try{
-    const d = await sample.json(simplifyPrompt(note), {modelTier:"default"});
+    const d = await llmJSON(simplifyPrompt(note));
     renderSheet(d);
     const plain = sheetToText(d); lastPlain = plain; $("copy").hidden = false;
     if(gold){
-      const t = norm(plain);
-      const rows = gold.critical_facts.map(f=>{const miss=f.must_include.filter(g=>!g.some(x=>termPresent(x,t)));return {type:f.type,fact:f.text,kept:!miss.length,label:miss.length?"Dropped":"Kept",note:miss.length?`Missing: ${miss.map(g=>g[0]).join(", ")}`:""}});
-      state[idx] = renderAudit(rows, note, plain, "Rule-based");
-      renderQueue();
+      auditGold(gold, note, plain);
       $("status").textContent = "Done. Checked against the hand-annotated facts for this case.";
     } else {
       $("status").textContent = "Auditing the sheet against the note…";
-      const a = await sample.json(auditPrompt(note, plain), {modelTier:"default"});
+      const a = await llmJSON(auditPrompt(note, plain));
       renderAudit((a.facts||[]).map(f=>({type:f.type,fact:f.fact,kept:f.status==="kept",label:f.status==="kept"?"Kept":f.status==="changed"?"Changed":"Dropped",note:f.note})), note, plain, "Model audit");
       $("status").textContent = "Done. Pasted notes are audited by a second model pass, which can itself be wrong.";
     }
   }catch(e){
     resetOutput();
-    $("status").textContent = e && e.code === "rate_limited" ? "Too many requests. Wait a minute and try again." : e && e.code === "not_granted" ? "Live rewriting needs permission to ask Claude." : "Something went wrong. Try again.";
+    $("status").textContent = "The model call failed: " + String(e && e.message || e).slice(0, 180);
   }finally{
     busy = false; $("go").disabled = false;
     $("go").innerHTML = `<svg class="ico" style="width:18px"><use href="#i-spark"/></svg><span>Explain for patient</span>`;
@@ -458,13 +529,45 @@ $("copy").addEventListener("click", async () => {
 const tpl = document.createElement("template"); tpl.id = "tpl-empty"; tpl.innerHTML = $("out").innerHTML; document.body.appendChild(tpl);
 selectCase(0);
 
-let tries = 0;
-const hook = () => {
-  if(window.claude && window.claude.use){
-    window.claude.use("sample").then(s => { sample = s; if(!s) $("status").textContent = "Live rewriting isn't available in this view."; }).catch(()=>{});
-  } else if(++tries < 25) setTimeout(hook, 200);
-};
-hook();
+function openConn(open){ $("connp").hidden = !open; $("conn").setAttribute("aria-expanded", String(open)); if(open) (llm ? $("model") : $("key")).focus(); }
+function showConn(){
+  $("conn-av").classList.toggle("on", !!llm);
+  $("conn-av").textContent = llm ? (llm.provider === "anthropic" ? "A" : "O") : "AI";
+  $("conn-t").textContent = llm ? "Model connected" : "Connect a model";
+  $("conn-s").textContent = llm ? llm.model : "Live mode is off";
+}
+$("prov").addEventListener("change", () => { $("model").value = DEFAULT_MODEL[$("prov").value]; });
+$("conn").addEventListener("click", () => openConn($("connp").hidden));
+$("save").addEventListener("click", () => {
+  const key = $("key").value.trim(), model = $("model").value.trim() || DEFAULT_MODEL[$("prov").value];
+  if(!key){ $("key").focus(); return; }
+  llm = {provider: $("prov").value, model, key};
+  try{ sessionStorage.setItem("cd-llm", JSON.stringify(llm)); }catch{}
+  showConn(); openConn(false);
+  $("status").textContent = "Model connected. Press Explain for patient to run live.";
+});
+$("forget").addEventListener("click", () => {
+  llm = null; $("key").value = "";
+  try{ sessionStorage.removeItem("cd-llm"); }catch{}
+  showConn(); $("status").textContent = "Key removed. Showing saved results where available.";
+});
+try{ const c = JSON.parse(sessionStorage.getItem("cd-llm") || "null"); if(c && c.key){ llm = c; $("prov").value = c.provider; $("model").value = c.model; } }catch{}
+if(!$("model").value) $("model").value = DEFAULT_MODEL[$("prov").value];
+showConn();
+
+(async () => {
+  try{
+    const r = await fetch("../results/outputs.jsonl", {cache:"no-store"});
+    if(!r.ok) return;
+    for(const line of (await r.text()).split(/\r?\n/)){
+      if(!line.trim()) continue;
+      const o = JSON.parse(line);
+      if(o && typeof o.id === "string" && typeof o.output === "string") (SAVED[o.id] ||= {})[String(o.condition)] = {output:o.output, model: typeof o.model === "string" ? o.model : ""};
+    }
+    renderQueue();
+    if(Object.keys(SAVED).length && !llm) $("status").textContent = "Saved evaluation outputs loaded. Press Explain for patient to view one, or connect a model to run live.";
+  }catch{}
+})();
 }
 </script>
 </body>
