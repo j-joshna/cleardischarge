@@ -9,6 +9,9 @@ Usage:
     python run_eval.py                  # both prompt conditions, all notes
     python run_eval.py --conditions safety_aware --model claude-sonnet-5-5
     python run_eval.py --from-outputs results/outputs.jsonl   # re-score saved outputs
+
+    # Real notes (MIMIC-IV-Note), with a model on your own computer:
+    python run_eval.py --data mimic --provider local --model llama3.1:8b
 """
 
 from __future__ import annotations
@@ -23,7 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
 from cleardischarge import readability, safety_check  # noqa: E402
-from cleardischarge.data import load_synthetic  # noqa: E402
+from cleardischarge.data import MIMIC_DIR, load_annotated, load_synthetic  # noqa: E402
 
 RESULTS = Path(__file__).parent / "results"
 
@@ -55,7 +58,10 @@ def score(notes, outputs):
             "abbrev_output": readability.summary(o["output"])["abbrev_per_100w"],
             "critical_recall": round(rep.recall, 3),
             "n_dropped": len(rep.dropped),
-            "dropped_facts": " | ".join(f.text for f in rep.dropped),
+            "n_changed": len(rep.changed),
+            "dropped_facts": " | ".join(f"{f.text} ({f.reason})" for f in rep.dropped),
+            "review": [{"id": o["id"], "condition": o["condition"], "type": f.type,
+                        "fact": f.text, "reason": f.reason} for f in rep.dropped],
             "unsupported_meds": ", ".join(rep.unsupported_meds),
             "by_type": rep.recall_by_type(),
         })
@@ -67,14 +73,15 @@ def write_summary(scored, path):
     for r in scored:
         groups[r["condition"]].append(r)
     lines = ["# ClearDischarge results", "",
-             "| Condition | Notes | Source grade | Output grade | Abbrev./100 words (src → out) | Critical-fact recall | Notes with a dropped fact | Unsupported meds |",
-             "|---|---:|---:|---:|---:|---:|---:|---:|"]
+             "| Condition | Notes | Source grade | Output grade | Abbrev./100 words (src → out) | Critical-fact recall | Notes with a dropped fact | Facts changed (e.g. dose made as-needed) | Unsupported meds |",
+             "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for cond, rs in groups.items():
         n = len(rs)
         mean = lambda k: sum(r[k] for r in rs) / n  # noqa: E731
         lines.append(f"| {cond} | {n} | {mean('fkgl_source'):.1f} | {mean('fkgl_output'):.1f} | "
                      f"{mean('abbrev_source'):.1f} → {mean('abbrev_output'):.1f} | "
                      f"{mean('critical_recall'):.1%} | {sum(r['n_dropped'] > 0 for r in rs)} | "
+                     f"{sum(r['n_changed'] for r in rs)} | "
                      f"{sum(bool(r['unsupported_meds']) for r in rs)} |")
     lines += ["", "## Recall by fact type", "", "| Condition | " + " | ".join(sorted(
         {t for r in scored for t in r["by_type"]})) + " |"]
@@ -93,16 +100,40 @@ def write_summary(scored, path):
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def write_review(scored, path):
+    """One row per dropped fact, for checking by hand whether the model really
+    lost the fact (true_drop) or reworded it in a way the rules missed (false_drop)."""
+    import csv
+    rows = [x for r in scored for x in r["review"]]
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=["id", "condition", "type", "fact", "reason", "verdict", "comment"])
+        w.writeheader()
+        for x in rows:
+            w.writerow({**x, "verdict": "", "comment": ""})
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--conditions", nargs="+", default=["baseline", "safety_aware"])
-    ap.add_argument("--provider", choices=["anthropic", "openai"])
+    ap.add_argument("--provider", choices=["anthropic", "openai", "local"])
+    ap.add_argument("--data", choices=["synthetic", "mimic"], default="synthetic")
+    ap.add_argument("--mimic-file", type=Path, default=MIMIC_DIR / "annotated.jsonl")
+    ap.add_argument("--zero-retention-confirmed", action="store_true",
+                    help="only if your online API account is set up as PhysioNet's LLM guidance requires")
     ap.add_argument("--model")
     ap.add_argument("--from-outputs", type=Path, help="score a saved outputs.jsonl instead of calling an API")
     args = ap.parse_args()
 
-    notes = load_synthetic()
-    RESULTS.mkdir(exist_ok=True)
+    global RESULTS
+    if args.data == "mimic":
+        if not args.from_outputs and args.provider != "local" and not args.zero_retention_confirmed:
+            sys.exit("MIMIC notes may not be sent through ordinary online APIs. Use --provider local, "
+                     "or see PhysioNet's guidance on LLMs before using --zero-retention-confirmed.")
+        notes = load_annotated(args.mimic_file)
+        RESULTS = MIMIC_DIR / "results"  # git-ignored: outputs contain MIMIC-derived text
+    else:
+        notes = load_synthetic()
+    RESULTS.mkdir(parents=True, exist_ok=True)
     if args.from_outputs:
         outputs = [json.loads(l) for l in args.from_outputs.read_text(encoding="utf-8").splitlines() if l.strip()]
     else:
@@ -113,10 +144,11 @@ def main():
 
     scored = score(notes, outputs)
     with open(RESULTS / "scores.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=[k for k in scored[0] if k != "by_type"], extrasaction="ignore")
+        w = csv.DictWriter(f, fieldnames=[k for k in scored[0] if k not in ("by_type", "review")], extrasaction="ignore")
         w.writeheader()
         w.writerows(scored)
     write_summary(scored, RESULTS / "summary.md")
+    write_review(scored, RESULTS / "review.csv")
     print((RESULTS / "summary.md").read_text(encoding="utf-8"))
 
 

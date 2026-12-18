@@ -5,7 +5,10 @@ Two prompt conditions are compared in the evaluation:
 - safety_aware:  the same goal, plus explicit rules to keep every medication
                  with dose and timing, every warning sign and every appointment
 
-Supports Anthropic and OpenAI APIs; set ANTHROPIC_API_KEY or OPENAI_API_KEY.
+Supports the Anthropic and OpenAI APIs (set ANTHROPIC_API_KEY or OPENAI_API_KEY)
+and a model running on your own computer through Ollama (provider "local").
+Use "local" for MIMIC notes: PhysioNet's data use agreement does not allow
+sending them through ordinary online APIs.
 """
 
 from __future__ import annotations
@@ -64,5 +67,17 @@ def simplify(note: str, condition: str = "safety_aware", provider: str | None = 
             messages=[{"role": "user", "content": prompt}],
         )
         return resp.choices[0].message.content or ""
+
+    if provider == "local":
+        import json
+        import urllib.request
+        body = json.dumps({
+            "model": model or os.getenv("CD_MODEL", "llama3.1:8b"),
+            "prompt": prompt, "stream": False, "options": {"temperature": temperature},
+        }).encode()
+        url = os.getenv("OLLAMA_URL", "http://localhost:11434") + "/api/generate"
+        req = urllib.request.Request(url, data=body, headers={"content-type": "application/json"})
+        with urllib.request.urlopen(req, timeout=600) as r:
+            return json.loads(r.read())["response"]
 
     raise ValueError(f"Unknown provider: {provider}")

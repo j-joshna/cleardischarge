@@ -83,3 +83,81 @@ def test_dataset_schema():
 def test_abbreviations_flagged_in_source_not_output():
     assert readability.abbreviation_rate(NOTES["dn01"]["note"]) > 5
     assert readability.abbreviation_rate(COMPLETE) < 1
+
+
+def _fact(note_id, text):
+    return next(f for f in NOTES[note_id]["critical_facts"] if f["text"] == text)
+
+
+FUROSEMIDE = "Furosemide 40 mg twice daily (dose increased)"
+METOPROLOL = "Metoprolol succinate 25 mg daily"
+
+
+def test_reworded_timing_still_passes():
+    out = "- Lasix (water pill), 40 mg. Take it in the morning and evening."
+    assert safety_check.check_fact(_fact("dn01", FUROSEMIDE), out).preserved
+
+
+def test_scheduled_dose_turned_into_as_needed_fails():
+    out = "- Furosemide 40 mg, take as needed for swelling."
+    res = safety_check.check_fact(_fact("dn01", FUROSEMIDE), out)
+    assert not res.preserved
+    assert "as needed" in res.conflicts
+
+
+def test_once_daily_turned_into_twice_fails():
+    out = "- Metoprolol 25 mg, twice a day."
+    res = safety_check.check_fact(_fact("dn01", METOPROLOL), out)
+    assert not res.preserved and res.conflicts
+
+
+def test_medication_needs_drug_dose_and_timing_together():
+    # Dose present, timing missing.
+    out = "- Metoprolol 25 mg.\n- Lisinopril 10 mg once a day."
+    res = safety_check.check_fact(_fact("dn01", METOPROLOL), out)
+    assert not res.preserved
+    assert res.missing_groups  # "once a day" belongs to lisinopril, not metoprolol
+
+
+def test_every_medication_fact_checks_drug_dose_and_timing():
+    for n in NOTES.values():
+        for f in n["critical_facts"]:
+            if f["type"] == "medication":
+                assert len(f["must_include"]) >= 3, f["text"]
+
+
+def test_changed_dose_is_reported():
+    res = safety_check.check_fact(_fact("dn01", METOPROLOL), "- Metoprolol 50 mg once a day.")
+    assert not res.preserved
+    assert res.conflicts == ["dose 50 mg"]
+
+
+def test_reference_sheets_keep_every_fact():
+    from cleardischarge.reference import load_reference
+    ref = load_reference()
+    for nid, note in NOTES.items():
+        rep = safety_check.check(note, ref[nid])
+        assert rep.recall == 1.0, (nid, [f.text for f in rep.dropped])
+        assert rep.unsupported_meds == []
+
+
+def test_mimic_loader_reads_gzip_and_samples(tmp_path):
+    import csv
+    import gzip
+    from cleardischarge.data import load_mimic_discharge
+    path = tmp_path / "discharge.csv.gz"
+    with gzip.open(path, "wt", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["note_id", "text"])
+        w.writeheader()
+        for i in range(5):
+            w.writerow({"note_id": f"n{i}", "text": f"Discharge Instructions:\nTake med {i}.\nFollowup Instructions:\nPCP."})
+    notes = load_mimic_discharge(path, limit=3, seed=1)
+    assert len(notes) == 3 and all(n["note"].startswith("Take med") for n in notes)
+
+
+def test_mimic_blocked_on_online_api():
+    import subprocess
+    root = Path(__file__).resolve().parents[1]
+    r = subprocess.run([sys.executable, str(root / "run_eval.py"), "--data", "mimic", "--provider", "anthropic"],
+                       capture_output=True, text=True)
+    assert r.returncode != 0 and "--provider local" in r.stderr
