@@ -76,7 +76,36 @@ Scoping each medication to its own line is what catches swapped doses and schedu
 
 ## Results
 
-*Run `python run_eval.py` and paste `results/summary.md` here.*
+Model: `openai/gpt-oss-120b`, an open-weight model, run through Groq's API at temperature 0 on all 10 notes with both prompts. The raw outputs are in `results/outputs.jsonl`, and the demo shows them for every case. The tables below are the automatic check; the hand review after them shows which flags were real.
+
+| Condition | Notes | Source grade | Output grade | Abbrev./100 words (src → out) | Critical-fact recall | Notes with a dropped fact | Facts changed (e.g. dose made as-needed) | Unsupported meds |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| baseline | 10 | 7.1 | 6.4 | 11.2 → 0.5 | 91.2% | 5 | 1 | 0 |
+| safety_aware | 10 | 7.1 | 6.5 | 11.2 → 0.1 | 95.1% | 4 | 0 | 1 |
+
+**Recall by fact type**
+
+| Condition | emergency | follow_up | instruction | medication | restriction | self_monitoring | warning_sign |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| baseline | 100% | 100% | 93% | 82% | 100% | 100% | 94% |
+| safety_aware | 100% | 97% | 86% | 98% | 100% | 100% | 96% |
+
+### Hand review of dropped facts
+
+I read every fact the check marked as dropped. The verdict and the model's wording for each one are in `results/review.csv`.
+
+| Condition | Facts flagged | Really missing | Reworded correctly (checker error) |
+|---|---:|---:|---:|
+| baseline | 7 | 2 | 5 |
+| safety_aware | 4 | 0 | 4 |
+
+- With the plain prompt, the model left out the dose of two medicines, ciprofloxacin (an antibiotic) and enoxaparin (a blood thinner), writing "one pill" and "one shot" instead. These sheets were still easy to read. With the safety-aware prompt, no fact was really lost.
+- Most flags were checker errors: 9 of the 11 were correct rewordings, such as "lift your leg up" for "raise your leg", "primary-care" with a hyphen, or a dose sitting too far from the drug name inside a table. This matches the false drops seen in the stress test.
+- The check also missed a real problem. The plain prompt wrote rivaroxaban 15 mg as "2 pills (15 mg total)", a pill count that is not in the note. The check passed it because the 15 mg dose was there.
+- The one unsupported medicine (dn07, safety-aware) is a caution the model added on its own: avoid extra blood thinners like aspirin unless your doctor says so. It is not in the note, but it does not tell the patient to take anything.
+- Two outputs were harder to read than their source notes: dn03 with the plain prompt (grade 10.2 against 7.8) and dn04 with the safety-aware prompt (7.8 against 5.5).
+
+These are synthetic notes and a single model, so this is a pilot, not a general result.
 
 ## Moving to real data: MIMIC-IV-Note
 

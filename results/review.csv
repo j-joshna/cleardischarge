@@ -1,0 +1,12 @@
+id,condition,type,fact,reason,verdict,comment
+dn04,baseline,warning_sign,Fever comes back or cannot keep down fluids/medicine,missing: keep down,false_drop,"Says: you can't keep any food, water, or medicines down."
+dn04,safety_aware,instruction,Finish all antibiotics even if feeling better,missing: finish,false_drop,Says: take all the antibiotics for the full time even if you feel better.
+dn06,baseline,medication,"Prednisone 40 mg daily for 4 more days, then stop",missing: stop,false_drop,"Says: take it for the next 4 days only, which tells the patient to stop."
+dn06,baseline,medication,Tiotropium 18 mcg once daily,missing: 18,false_drop,"Gives the dose as one puff once a day, matching the note's 1 inhalation; the 18 mcg strength is not stated."
+dn06,safety_aware,medication,"Prednisone 40 mg daily for 4 more days, then stop",missing: once a day,false_drop,Says: once each morning.
+dn07,baseline,medication,Then rivaroxaban 20 mg once daily with evening meal,changed: dose 15 mg,false_drop,"Says: 1 pill (20 mg) once a day with your evening meal. Too far from the drug name for the check's window. Separately, the 15 mg phase is written as '2 pills (15 mg total)', an invented pill count the check did not flag."
+dn07,baseline,instruction,Walk; raise leg when sitting,missing: raise,false_drop,"Says: when you sit, lift your leg up."
+dn08,baseline,medication,"Ciprofloxacin 500 mg twice daily, 5 days remaining",missing: 500,true_drop,Says one pill twice a day; the 500 mg dose is not given.
+dn08,safety_aware,warning_sign,"Fever over 101 F after 72 h, cannot keep antibiotic down",missing: keep down,false_drop,Says: if you cannot keep the antibiotic down.
+dn09,baseline,medication,Enoxaparin 40 mg injection daily for 14 days,missing: 40,true_drop,Says one shot every day; the 40 mg dose is not given.
+dn10,safety_aware,follow_up,Primary care in 1 week,missing: primary care,false_drop,Says: primary-care doctor visit. The hyphen stops the match.
