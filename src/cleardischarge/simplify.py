@@ -60,7 +60,8 @@ def simplify(note: str, condition: str = "safety_aware", provider: str | None = 
 
     if provider == "openai":
         from openai import OpenAI
-        client = OpenAI()
+        # Extra retries so free-tier rate limits (HTTP 429) wait and retry instead of failing.
+        client = OpenAI(max_retries=8)
         resp = client.chat.completions.create(
             model=model or os.getenv("CD_MODEL", "gpt-4o-mini"),
             temperature=temperature,
